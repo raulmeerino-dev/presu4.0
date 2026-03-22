@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
 import '../models/estimate.dart';
 import 'estimate_detail_screen.dart';
+import 'patient_profile_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   final VoidCallback onRefreshParent;
@@ -47,6 +48,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _items = rows;
       _loading = false;
     });
+  }
+
+  Future<void> _openPatientProfile(EstimateSummary item) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PatientProfileScreen(
+          patientId: item.patientId,
+          patientName: item.patientName,
+          doctorName: item.doctorName,
+        ),
+      ),
+    );
+    await _load();
+    widget.onRefreshParent();
   }
 
   @override
@@ -129,7 +144,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           return Card(
                             child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              leading: const CircleAvatar(child: Icon(Icons.receipt_long)),
+                              leading: IconButton(
+                                tooltip: 'Ver perfil del paciente',
+                                onPressed: () => _openPatientProfile(item),
+                                icon: const Icon(Icons.person_outline),
+                              ),
                               title: Text(item.patientName),
                               subtitle: Text(
                                 '${date.format(item.date)}\nDoctor: ${item.doctorName ?? 'Sin asignar'}',

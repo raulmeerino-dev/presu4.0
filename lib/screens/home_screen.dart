@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
 import '../models/estimate.dart';
 import 'estimate_detail_screen.dart';
+import 'patient_profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onRefreshParent;
@@ -34,6 +35,20 @@ class _HomeScreenState extends State<HomeScreen> {
       _recent = rows.take(20).toList();
       _loading = false;
     });
+  }
+
+  Future<void> _openPatientProfile(EstimateSummary item) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PatientProfileScreen(
+          patientId: item.patientId,
+          patientName: item.patientName,
+          doctorName: item.doctorName,
+        ),
+      ),
+    );
+    await _loadRecent();
+    widget.onRefreshParent();
   }
 
   @override
@@ -76,6 +91,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             itemBuilder: (_, index) {
                               final item = _recent[index];
                               return ListTile(
+                                leading: IconButton(
+                                  tooltip: 'Ver perfil del paciente',
+                                  onPressed: () => _openPatientProfile(item),
+                                  icon: const Icon(Icons.person_outline),
+                                ),
                                 title: Text(item.patientName),
                                 subtitle: Text(date.format(item.date)),
                                 trailing: Text(money.format(item.total)),

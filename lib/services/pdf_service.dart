@@ -57,8 +57,17 @@ class PdfService {
                   alignment: pw.Alignment.centerRight,
                   child: pw.Container(
                     margin: const pw.EdgeInsets.only(bottom: 10),
-                    height: 56,
-                    child: pw.Image(logoImage, fit: pw.BoxFit.contain),
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.white,
+                      borderRadius: pw.BorderRadius.circular(8),
+                      border: pw.Border.all(color: PdfColors.blueGrey100),
+                    ),
+                    height: 60,
+                    child: pw.Opacity(
+                      opacity: 0.9,
+                      child: pw.Image(logoImage, fit: pw.BoxFit.contain),
+                    ),
                   ),
                 ),
               pw.Text(clinicName, style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),

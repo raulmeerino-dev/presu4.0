@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -94,7 +95,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     setState(() {
       _patients = patients;
       _treatments = treatments;
-      _selectedPatientId = widget.initialPatientId ?? _selectedPatientId ?? (patients.isNotEmpty ? patients.first.id : null);
+      _selectedPatientId = widget.initialPatientId ?? _selectedPatientId;
       _selectedManualTreatment ??= treatments.isNotEmpty ? treatments.first : null;
     });
 
@@ -347,7 +348,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                                   leading: const Icon(Icons.medical_services_outlined),
                                   title: Text(item.treatment.name),
                                   subtitle: Text(
-                                    item.toothCode != null ? 'Pieza ${item.toothCode}' : 'Sin pieza asignada',
+                                    _formatPieceLabel(item.toothCode),
                                   ),
                                   trailing: SizedBox(
                                     width: 130,
@@ -476,7 +477,9 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                 TextField(
                   controller: toothController,
                   decoration: const InputDecoration(
-                    labelText: 'Pieza (opcional, ej: 46)',
+                    labelText: 'Pieza (opcional)',
+                    hintText: 'X, 21, 11-13, +, -',
+                    helperText: 'X=general · NN=pieza · NN-NN=sector · +=arcada sup · -=arcada inf',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -493,14 +496,15 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             onPressed: () {
               final qty = int.tryParse(quantityController.text.trim()) ?? 1;
               if (qty <= 0) return;
-              final toothRaw = toothController.text.trim();
-              final tooth = RegExp(r'^\d{2}$').hasMatch(toothRaw) ? toothRaw : null;
+              final pieceRaw = toothController.text.trim();
+              final piece = _normalizePieceCode(pieceRaw);
+              if (pieceRaw.isNotEmpty && piece == null) return;
               Navigator.pop(
                 context,
                 _EditableParsedTreatment(
                   treatment: selectedTreatment,
                   quantity: qty,
-                  toothCode: tooth,
+                  toothCode: piece,
                 ),
               );
             },
@@ -516,7 +520,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   void _commitParsedTreatments(List<ParsedTreatment> parsed) {
     setState(() {
       for (final item in parsed) {
-        final detectedTooth = _extractToothCode(item.note);
+        final detectedTooth = _extractPieceCode(item.note);
         final index = _lines.indexWhere(
           (line) => line.treatment.id == item.treatment.id && line.toothCode == detectedTooth,
         );
@@ -558,25 +562,74 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       height: size,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(10),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x26FFFFFF),
+            blurRadius: 12,
+            spreadRadius: 1,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
-      child: Image.asset(
-        _clinicLogoAssetCandidates.first,
-        fit: BoxFit.contain,
-        errorBuilder: (_, error, stackTrace) => Image.asset(
-          _clinicLogoAssetCandidates.last,
-          fit: BoxFit.contain,
-          errorBuilder: (_, fallbackError, fallbackStackTrace) => const Icon(Icons.local_hospital),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 0.6, sigmaY: 0.6),
+          child: Opacity(
+            opacity: 0.94,
+            child: Image.asset(
+              _clinicLogoAssetCandidates.first,
+              fit: BoxFit.contain,
+              errorBuilder: (_, error, stackTrace) => Image.asset(
+                _clinicLogoAssetCandidates.last,
+                fit: BoxFit.contain,
+                errorBuilder: (_, fallbackError, fallbackStackTrace) => const Icon(Icons.local_hospital),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  String? _extractToothCode(String? note) {
+  String? _extractPieceCode(String? note) {
     if (note == null) return null;
-    final match = RegExp(r'(\d{2})').firstMatch(note);
-    return match?.group(1);
+    final raw = note.replaceFirst(RegExp(r'^\s*pieza\s*', caseSensitive: false), '').trim();
+    return _normalizePieceCode(raw);
+  }
+
+  String _formatPieceLabel(String? pieceCode) {
+    final value = _normalizePieceCode(pieceCode);
+    if (value == null) return 'Pieza: sin asignar';
+    if (value == 'X') return 'Pieza: general (X)';
+    if (value == '+') return 'Pieza: arcada superior (+)';
+    if (value == '-') return 'Pieza: arcada inferior (-)';
+    if (value.contains('-')) return 'Pieza: sector $value';
+    return 'Pieza: $value';
+  }
+
+  String? _normalizePieceCode(String? raw) {
+    if (raw == null) return null;
+    final value = raw.trim().toUpperCase();
+    if (value.isEmpty) return null;
+    if (value == 'X') return 'X';
+    if (value == '+' || value == '-') return value;
+
+    if (RegExp(r'^\d{2}$').hasMatch(value)) {
+      return value;
+    }
+
+    final compact = value.replaceAll(' ', '');
+    final rangeMatch = RegExp(r'^(\d{2})-(\d{2})$').firstMatch(compact);
+    if (rangeMatch != null) {
+      final start = rangeMatch.group(1)!;
+      final end = rangeMatch.group(2)!;
+      return '$start-$end';
+    }
+
+    return null;
   }
 
   void _addManualTreatment() {
@@ -1015,7 +1068,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                           child: ListTile(
                             onTap: () => _showEditLineDialog(index),
                             title: Text(line.treatment.name),
-                            subtitle: Text(line.toothCode != null ? 'Pieza ${line.toothCode}' : 'Sin pieza asignada'),
+                            subtitle: Text(_formatPieceLabel(line.toothCode)),
                             trailing: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -1071,7 +1124,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               ),
               TextField(
                 controller: toothController,
-                decoration: const InputDecoration(labelText: 'Pieza dental (ej: 46)'),
+                decoration: const InputDecoration(
+                  labelText: 'Pieza (X, 21, 11-13, +, -)',
+                  helperText: 'X=general · NN=pieza · NN-NN=sector · +=sup · -=inf',
+                ),
               ),
             ],
           ),
@@ -1084,12 +1140,14 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               onPressed: () {
                 final quantity = int.tryParse(qtyController.text) ?? line.quantity;
                 final unitPrice = double.tryParse(priceController.text.replaceAll(',', '.')) ?? line.unitPrice;
-                final tooth = toothController.text.trim().isEmpty ? null : toothController.text.trim();
+                final pieceRaw = toothController.text.trim();
+                final piece = _normalizePieceCode(pieceRaw);
+                if (pieceRaw.isNotEmpty && piece == null) return;
 
                 setState(() {
                   line.quantity = quantity;
                   line.unitPrice = unitPrice;
-                  line.toothCode = tooth;
+                  line.toothCode = piece;
                 });
                 Navigator.pop(context);
               },
@@ -1114,11 +1172,11 @@ class _EditableParsedTreatment {
   });
 
   factory _EditableParsedTreatment.fromParsed(ParsedTreatment parsed) {
-    final toothMatch = RegExp(r'(\d{2})').firstMatch(parsed.note ?? '');
+    final tooth = _extractPieceCodeFromNote(parsed.note);
     return _EditableParsedTreatment(
       treatment: parsed.treatment,
       quantity: parsed.quantity,
-      toothCode: toothMatch?.group(1),
+      toothCode: tooth,
     );
   }
 
@@ -1128,6 +1186,29 @@ class _EditableParsedTreatment {
       quantity: quantity,
       note: toothCode == null ? null : 'Pieza $toothCode',
     );
+  }
+
+  static String? _extractPieceCodeFromNote(String? note) {
+    if (note == null) return null;
+    final raw = note.replaceFirst(RegExp(r'^\s*pieza\s*', caseSensitive: false), '').trim();
+    return _normalizePieceCodeValue(raw);
+  }
+
+  static String? _normalizePieceCodeValue(String? raw) {
+    if (raw == null) return null;
+    final value = raw.trim().toUpperCase();
+    if (value.isEmpty) return null;
+    if (value == 'X') return 'X';
+    if (value == '+' || value == '-') return value;
+    if (RegExp(r'^\d{2}$').hasMatch(value)) return value;
+
+    final compact = value.replaceAll(' ', '');
+    final rangeMatch = RegExp(r'^(\d{2})-(\d{2})$').firstMatch(compact);
+    if (rangeMatch != null) {
+      return '${rangeMatch.group(1)!}-${rangeMatch.group(2)!}';
+    }
+
+    return null;
   }
 }
 

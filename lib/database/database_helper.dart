@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: (db) async {
@@ -60,7 +60,8 @@ class DatabaseHelper {
         nombre TEXT NOT NULL,
         precio REAL NOT NULL,
         color_hex TEXT,
-        icono TEXT
+        icono TEXT,
+        pieza_tipo TEXT
       )
     ''');
 
@@ -97,6 +98,9 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       await _ensureSchemaCompatibility(db);
     }
+    if (oldVersion < 4) {
+      await _ensureSchemaCompatibility(db);
+    }
   }
 
   Future<void> _ensureSchemaCompatibility(Database db) async {
@@ -121,6 +125,11 @@ class DatabaseHelper {
     if (!hasIcon) {
       await db.execute('ALTER TABLE tratamientos ADD COLUMN icono TEXT');
     }
+
+    final hasPieceType = await _columnExists(db, 'tratamientos', 'pieza_tipo');
+    if (!hasPieceType) {
+      await db.execute('ALTER TABLE tratamientos ADD COLUMN pieza_tipo TEXT');
+    }
   }
 
   Future<bool> _columnExists(Database db, String tableName, String columnName) async {
@@ -130,20 +139,20 @@ class DatabaseHelper {
 
   Future<void> _seedTreatments(Database db) async {
     const seed = [
-      {'nombre': 'Implante dental', 'precio': 750.0},
-      {'nombre': 'Limpieza dental', 'precio': 60.0},
-      {'nombre': 'Corona', 'precio': 320.0},
-      {'nombre': 'Obturación', 'precio': 85.0},
-      {'nombre': 'Endodoncia', 'precio': 250.0},
-      {'nombre': 'Extracción', 'precio': 110.0},
-      {'nombre': 'Blanqueamiento dental', 'precio': 240.0},
-      {'nombre': 'Incrustación', 'precio': 220.0},
-      {'nombre': 'Prótesis removible', 'precio': 680.0},
-      {'nombre': 'Prótesis fija', 'precio': 1200.0},
-      {'nombre': 'Ortodoncia (mes)', 'precio': 95.0},
-      {'nombre': 'Férula de descarga', 'precio': 180.0},
-      {'nombre': 'Radiografía periapical', 'precio': 25.0},
-      {'nombre': 'Tac dental', 'precio': 95.0},
+      {'nombre': 'Implante dental', 'precio': 750.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Limpieza dental', 'precio': 60.0, 'pieza_tipo': 'general'},
+      {'nombre': 'Corona', 'precio': 320.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Obturación', 'precio': 85.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Endodoncia', 'precio': 250.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Extracción', 'precio': 110.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Blanqueamiento dental', 'precio': 240.0, 'pieza_tipo': 'general'},
+      {'nombre': 'Incrustación', 'precio': 220.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Prótesis removible', 'precio': 680.0, 'pieza_tipo': 'arcada'},
+      {'nombre': 'Prótesis fija', 'precio': 1200.0, 'pieza_tipo': 'sector'},
+      {'nombre': 'Ortodoncia (mes)', 'precio': 95.0, 'pieza_tipo': 'general'},
+      {'nombre': 'Férula de descarga', 'precio': 180.0, 'pieza_tipo': 'arcada'},
+      {'nombre': 'Radiografía periapical', 'precio': 25.0, 'pieza_tipo': 'pieza'},
+      {'nombre': 'Tac dental', 'precio': 95.0, 'pieza_tipo': 'general'},
     ];
 
     for (final treatment in seed) {
@@ -158,20 +167,104 @@ class DatabaseHelper {
     const defaultDoctorName = 'Doctor principal';
     const defaultPatientName = 'Paciente general';
     const defaultTreatments = [
-      {'nombre': 'Implante dental', 'precio': 750.0, 'color_hex': '0E7C7B', 'icono': 'implant'},
-      {'nombre': 'Limpieza dental', 'precio': 60.0, 'color_hex': '2A9D8F', 'icono': 'cleaning'},
-      {'nombre': 'Corona', 'precio': 320.0, 'color_hex': '3A86FF', 'icono': 'crown'},
-      {'nombre': 'Obturación', 'precio': 85.0, 'color_hex': '111111', 'icono': 'caries'},
-      {'nombre': 'Endodoncia', 'precio': 250.0, 'color_hex': '8338EC', 'icono': 'root'},
-      {'nombre': 'Extracción', 'precio': 110.0, 'color_hex': 'D90429', 'icono': 'extraction'},
-      {'nombre': 'Blanqueamiento dental', 'precio': 240.0, 'color_hex': '8ECAE6', 'icono': 'whitening'},
-      {'nombre': 'Incrustación', 'precio': 220.0, 'color_hex': '6C757D', 'icono': 'restoration'},
-      {'nombre': 'Prótesis removible', 'precio': 680.0, 'color_hex': '6D597A', 'icono': 'prosthesis'},
-      {'nombre': 'Prótesis fija', 'precio': 1200.0, 'color_hex': '355070', 'icono': 'prosthesis'},
-      {'nombre': 'Ortodoncia (mes)', 'precio': 95.0, 'color_hex': '4D908E', 'icono': 'ortho'},
-      {'nombre': 'Férula de descarga', 'precio': 180.0, 'color_hex': '7D8597', 'icono': 'guard'},
-      {'nombre': 'Radiografía periapical', 'precio': 25.0, 'color_hex': 'ADB5BD', 'icono': 'xray'},
-      {'nombre': 'Tac dental', 'precio': 95.0, 'color_hex': '6C757D', 'icono': 'scan'},
+      {
+        'nombre': 'Implante dental',
+        'precio': 750.0,
+        'color_hex': '0E7C7B',
+        'icono': 'implant',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Limpieza dental',
+        'precio': 60.0,
+        'color_hex': '2A9D8F',
+        'icono': 'cleaning',
+        'pieza_tipo': 'general',
+      },
+      {
+        'nombre': 'Corona',
+        'precio': 320.0,
+        'color_hex': '3A86FF',
+        'icono': 'crown',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Obturación',
+        'precio': 85.0,
+        'color_hex': '111111',
+        'icono': 'caries',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Endodoncia',
+        'precio': 250.0,
+        'color_hex': '8338EC',
+        'icono': 'root',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Extracción',
+        'precio': 110.0,
+        'color_hex': 'D90429',
+        'icono': 'extraction',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Blanqueamiento dental',
+        'precio': 240.0,
+        'color_hex': '8ECAE6',
+        'icono': 'whitening',
+        'pieza_tipo': 'general',
+      },
+      {
+        'nombre': 'Incrustación',
+        'precio': 220.0,
+        'color_hex': '6C757D',
+        'icono': 'restoration',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Prótesis removible',
+        'precio': 680.0,
+        'color_hex': '6D597A',
+        'icono': 'prosthesis',
+        'pieza_tipo': 'arcada',
+      },
+      {
+        'nombre': 'Prótesis fija',
+        'precio': 1200.0,
+        'color_hex': '355070',
+        'icono': 'prosthesis',
+        'pieza_tipo': 'sector',
+      },
+      {
+        'nombre': 'Ortodoncia (mes)',
+        'precio': 95.0,
+        'color_hex': '4D908E',
+        'icono': 'ortho',
+        'pieza_tipo': 'general',
+      },
+      {
+        'nombre': 'Férula de descarga',
+        'precio': 180.0,
+        'color_hex': '7D8597',
+        'icono': 'guard',
+        'pieza_tipo': 'arcada',
+      },
+      {
+        'nombre': 'Radiografía periapical',
+        'precio': 25.0,
+        'color_hex': 'ADB5BD',
+        'icono': 'xray',
+        'pieza_tipo': 'pieza',
+      },
+      {
+        'nombre': 'Tac dental',
+        'precio': 95.0,
+        'color_hex': '6C757D',
+        'icono': 'scan',
+        'pieza_tipo': 'general',
+      },
     ];
 
     int? defaultDoctorId;
@@ -205,8 +298,9 @@ class DatabaseHelper {
           {
             'color_hex': treatment['color_hex'],
             'icono': treatment['icono'],
+            'pieza_tipo': treatment['pieza_tipo'],
           },
-          where: 'LOWER(nombre) = LOWER(?) AND (color_hex IS NULL OR icono IS NULL)',
+          where: 'LOWER(nombre) = LOWER(?) AND (color_hex IS NULL OR icono IS NULL OR pieza_tipo IS NULL)',
           whereArgs: [treatment['nombre']],
         );
       }
@@ -365,6 +459,7 @@ class DatabaseHelper {
   }
 
   Future<List<EstimateSummary>> getEstimates({
+    int? patientId,
     String? patientFilter,
     String? doctorFilter,
     String orderBy = 'fecha',
@@ -375,13 +470,31 @@ class DatabaseHelper {
     final clauses = <String>[];
     final whereArgs = <Object?>[];
 
-    if (patientFilter != null && patientFilter.trim().isNotEmpty) {
-      clauses.add('p.nombre LIKE ?');
-      whereArgs.add('%${patientFilter.trim()}%');
+    if (patientId != null) {
+      clauses.add('pr.paciente_id = ?');
+      whereArgs.add(patientId);
     }
-    if (doctorFilter != null && doctorFilter.trim().isNotEmpty) {
-      clauses.add('COALESCE(d.nombre, \'\') LIKE ?');
-      whereArgs.add('%${doctorFilter.trim()}%');
+
+    final normalizedPatientFilter = patientFilter?.trim() ?? '';
+    final normalizedDoctorFilter = doctorFilter?.trim() ?? '';
+
+    if (normalizedPatientFilter.isNotEmpty &&
+        normalizedDoctorFilter.isNotEmpty &&
+        normalizedPatientFilter.toLowerCase() == normalizedDoctorFilter.toLowerCase()) {
+      final query = '%$normalizedPatientFilter%';
+      clauses.add('(p.nombre LIKE ? OR COALESCE(d.nombre, \'\') LIKE ?)');
+      whereArgs
+        ..add(query)
+        ..add(query);
+    } else {
+      if (normalizedPatientFilter.isNotEmpty) {
+        clauses.add('p.nombre LIKE ?');
+        whereArgs.add('%$normalizedPatientFilter%');
+      }
+      if (normalizedDoctorFilter.isNotEmpty) {
+        clauses.add('COALESCE(d.nombre, \'\') LIKE ?');
+        whereArgs.add('%$normalizedDoctorFilter%');
+      }
     }
 
     final orderColumn = switch (orderBy) {

@@ -27,22 +27,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     'guard',
     'xray',
     'scan',
+    'anesthesia',
+    'surgery',
+    'pediatric',
+    'periodontics',
+    'bridge',
+    'veneer',
+    'retainer',
+    'occlusion',
+    'consult',
+    'emergency',
+    'hygiene',
+    'diagnosis',
     'generic',
   ];
-  static const _colorOptions = [
-    '0E7C7B',
-    '2A9D8F',
-    '3A86FF',
-    '111111',
-    '8338EC',
-    'D90429',
-    '8ECAE6',
-    '6C757D',
-    '6D597A',
-    '355070',
-    '4D908E',
-    '7D8597',
-    'ADB5BD',
+  static const _pieceTypeOptions = [
+    'general',
+    'pieza',
+    'sector',
+    'arcada',
   ];
 
   List<Treatment> _items = [];
@@ -68,13 +71,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final priceController = TextEditingController(
       text: treatment?.price.toStringAsFixed(2) ?? '',
     );
-    String selectedColor = (treatment?.colorHex ?? _colorOptions.first).replaceAll('#', '').toUpperCase();
-    if (!_colorOptions.contains(selectedColor)) {
-      selectedColor = _colorOptions.first;
-    }
     String selectedIcon = treatment?.iconKey ?? 'generic';
     if (!_iconOptions.contains(selectedIcon)) {
       selectedIcon = 'generic';
+    }
+    String selectedPieceType = treatment?.pieceType ?? 'pieza';
+    if (!_pieceTypeOptions.contains(selectedPieceType)) {
+      selectedPieceType = 'pieza';
     }
 
     final saved = await showDialog<bool>(
@@ -116,43 +119,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           .toList(),
                     ),
                     const SizedBox(height: 12),
-                    const Text('Color'),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _colorOptions
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedPieceType,
+                      items: _pieceTypeOptions
                           .map(
-                            (hex) => InkWell(
-                              onTap: () => setDialogState(() => selectedColor = hex),
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: _parseHex(hex),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: selectedColor == hex
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(context).colorScheme.outlineVariant,
-                                    width: selectedColor == hex ? 2 : 1,
-                                  ),
-                                ),
-                              ),
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(_pieceTypeLabel(value)),
                             ),
                           )
                           .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setDialogState(() => selectedPieceType = value);
+                      },
+                      decoration: const InputDecoration(
+                        labelText: 'Aplica a',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
-                        backgroundColor: _parseHex(selectedColor),
+                        backgroundColor: _parseHex(_defaultColorForIcon(selectedIcon)),
                         child: Icon(_iconData(selectedIcon), color: Colors.white, size: 18),
                       ),
                       title: const Text('Vista previa'),
-                      subtitle: Text(nameController.text.trim().isEmpty ? 'Tratamiento' : nameController.text.trim()),
+                      subtitle: Text(
+                        '${nameController.text.trim().isEmpty ? 'Tratamiento' : nameController.text.trim()} · ${_pieceTypeLabel(selectedPieceType)}',
+                      ),
                     ),
                   ],
                 ),
@@ -173,7 +168,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final price = double.tryParse(priceController.text.replaceAll(',', '.'));
     if (name.isEmpty || price == null) return;
 
-    final normalizedColor = selectedColor;
+    final normalizedColor = _defaultColorForIcon(selectedIcon);
     final iconKey = selectedIcon == 'generic' ? null : selectedIcon;
 
     if (treatment == null) {
@@ -183,6 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           price: price,
           colorHex: normalizedColor,
           iconKey: iconKey,
+          pieceType: selectedPieceType,
         ),
       );
     } else {
@@ -193,6 +189,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           price: price,
           colorHex: normalizedColor,
           iconKey: iconKey,
+          pieceType: selectedPieceType,
         ),
       );
     }
@@ -241,7 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Text('Gestiona tus tratamientos', style: TextStyle(fontWeight: FontWeight.w700)),
                           SizedBox(height: 2),
-                          Text('Añade, edita o elimina precios, iconos y colores.'),
+                          Text('Añade, edita o elimina nombre, precio, icono y aplicación.'),
                         ],
                       ),
                     ),
@@ -294,7 +291,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           title: Text(item.name),
                           subtitle: Text(
-                            '€${item.price.toStringAsFixed(2)} · color: ${item.colorHex ?? '-'} · icono: ${item.iconKey ?? '-'}',
+                            '€${item.price.toStringAsFixed(2)} · ${_pieceTypeLabel(item.pieceType)}',
                           ),
                           trailing: Wrap(
                             spacing: 4,
@@ -334,6 +331,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'guard' => 'Férula',
       'xray' => 'Rx',
       'scan' => 'TAC',
+      'anesthesia' => 'Anestesia',
+      'surgery' => 'Cirugía',
+      'pediatric' => 'Pediatría',
+      'periodontics' => 'Periodoncia',
+      'bridge' => 'Puente',
+      'veneer' => 'Carilla',
+      'retainer' => 'Retenedor',
+      'occlusion' => 'Oclusión',
+      'consult' => 'Consulta',
+      'emergency' => 'Urgencia',
+      'hygiene' => 'Higiene',
+      'diagnosis' => 'Diagnóstico',
       _ => 'Genérico',
     };
   }
@@ -353,7 +362,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'guard' => Icons.shield,
       'xray' => Icons.science,
       'scan' => Icons.document_scanner,
+      'anesthesia' => Icons.vaccines,
+      'surgery' => Icons.local_hospital,
+      'pediatric' => Icons.child_care,
+      'periodontics' => Icons.grass,
+      'bridge' => Icons.view_week,
+      'veneer' => Icons.auto_awesome,
+      'retainer' => Icons.align_horizontal_center,
+      'occlusion' => Icons.adjust,
+      'consult' => Icons.medical_information,
+      'emergency' => Icons.emergency,
+      'hygiene' => Icons.sanitizer,
+      'diagnosis' => Icons.biotech,
       _ => Icons.hexagon,
+    };
+  }
+
+  String _pieceTypeLabel(String? value) {
+    return switch (value) {
+      'general' => 'General',
+      'pieza' => 'Pieza',
+      'sector' => 'Sector',
+      'arcada' => 'Arcada',
+      _ => 'Pieza',
+    };
+  }
+
+  String _defaultColorForIcon(String iconKey) {
+    return switch (iconKey) {
+      'implant' => '0E7C7B',
+      'crown' => '3A86FF',
+      'extraction' => 'D90429',
+      'root' => '8338EC',
+      'cleaning' => '2A9D8F',
+      'whitening' => '8ECAE6',
+      'prosthesis' => '6D597A',
+      'ortho' => '4D908E',
+      'guard' => '7D8597',
+      'xray' => 'ADB5BD',
+      'scan' => '6C757D',
+      'surgery' => '9D0208',
+      'anesthesia' => '5A189A',
+      'pediatric' => 'F48C06',
+      'periodontics' => '2D6A4F',
+      'bridge' => '355070',
+      'veneer' => '4895EF',
+      'retainer' => '4361EE',
+      'occlusion' => '6C757D',
+      'consult' => '457B9D',
+      'emergency' => 'E63946',
+      'hygiene' => '06D6A0',
+      'diagnosis' => '577590',
+      _ => '6C757D',
     };
   }
 

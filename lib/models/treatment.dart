@@ -4,6 +4,7 @@ class Treatment {
   final double price;
   final String? colorHex;
   final String? iconKey;
+  final String? pieceType;
 
   const Treatment({
     this.id,
@@ -11,6 +12,7 @@ class Treatment {
     required this.price,
     this.colorHex,
     this.iconKey,
+    this.pieceType,
   });
 
   Map<String, Object?> toMap() {
@@ -20,6 +22,7 @@ class Treatment {
       'precio': price,
       'color_hex': colorHex,
       'icono': iconKey,
+      'pieza_tipo': pieceType,
     };
   }
 
@@ -30,6 +33,7 @@ class Treatment {
       price: (map['precio'] as num).toDouble(),
       colorHex: map['color_hex'] as String?,
       iconKey: map['icono'] as String?,
+      pieceType: map['pieza_tipo'] as String?,
     );
   }
 }
